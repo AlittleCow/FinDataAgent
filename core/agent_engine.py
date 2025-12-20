@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from datetime import datetime
 from openai import OpenAI
-from .prompt_templates import CODE_INTERPRETER_SYSTEM_PROMPT
+from .prompt_templates import CODE_INTERPRETER_SYSTEM_PROMPT, TASK_VALIDATION_PROMPT
 from tools.code_executor import run_python_code
 from .knowledge_manager import get_knowledge_context
 from log_tools.logger import get_logger
@@ -49,9 +49,29 @@ def agent_workflow(intent: str):
     log_dir = os.path.join(ROOT_DIR, "core", "agent_log_record")
     os.makedirs(log_dir, exist_ok=True)
     logger = get_logger(log_dir, "agent")
-    
+
     # 1. Retrieve Knowledge
     knowledge = get_knowledge_context(intent)
+
+    # 1.5 Validate task feasibility
+    client = OpenAI(api_key=api_key, base_url=base_url)
+    validation_prompt = TASK_VALIDATION_PROMPT.format(knowledge_base=knowledge, intent=intent)
+    try:
+        validation_response = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": validation_prompt}
+            ],
+            temperature=0,
+            stream=False
+        )
+        validation_result = validation_response.choices[0].message.content.strip().upper()
+        logger.info(f"Task validation result: {validation_result}")
+        if "NO" in validation_result:
+            return False, "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"
+    except Exception as e:
+        logger.error(f"Task validation failed: {e}")
+        return False, "在判断任务可行性时发生错误。"
     
     # 2. Construct System Prompt
     system_prompt = CODE_INTERPRETER_SYSTEM_PROMPT.format(knowledge_base=knowledge)
@@ -142,6 +162,28 @@ def agent_workflow_streaming(intent: str):
     logger = get_logger(log_dir, "agent")
     
     knowledge = get_knowledge_context(intent)
+
+    # 1.5 Validate task feasibility
+    client = OpenAI(api_key=api_key, base_url=base_url)
+    validation_prompt = TASK_VALIDATION_PROMPT.format(knowledge_base=knowledge, intent=intent)
+    try:
+        validation_response = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": validation_prompt}
+            ],
+            temperature=0,
+            stream=False
+        )
+        validation_result = validation_response.choices[0].message.content.strip().upper()
+        logger.info(f"Task validation result: {validation_result}")
+        if "NO" in validation_result:
+            yield json.dumps({"type": "result", "success": False, "data": "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"}) + "\n"
+            return
+    except Exception as e:
+        logger.error(f"Task validation failed: {e}")
+        yield json.dumps({"type": "result", "success": False, "data": "在判断任务可行性时发生错误。"}) + "\n"
+        return
     
     system_prompt = CODE_INTERPRETER_SYSTEM_PROMPT.format(knowledge_base=knowledge)
     

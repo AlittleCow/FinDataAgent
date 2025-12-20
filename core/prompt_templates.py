@@ -35,3 +35,20 @@ Your goal is to satisfy the user's request by generating a SINGLE, COMPLETE Pyth
 # Your code here
 ```
 """
+
+TASK_VALIDATION_PROMPT = """
+You are a gatekeeper AI. Your task is to determine if a user's request can be fulfilled based on a provided Knowledge Base of available tools and data.
+
+### Knowledge Base
+{knowledge_base}
+
+### User Request
+"{intent}"
+
+### Your Task
+Based *only* on the Knowledge Base, can you fulfill this request?
+- If the request is about data or capabilities described in the Knowledge Base, answer "YES".
+- If the request requires data or capabilities *not* described in the Knowledge Base (e.g., different data types, real-time data not mentioned, other financial markets), answer "NO".
+
+Provide only "YES" or "NO" as your response. Do not add any explanation.
+"""
