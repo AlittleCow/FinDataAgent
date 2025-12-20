@@ -14,6 +14,45 @@ LLM: DeepSeek-V3 (OpenAI 兼容接口)
 Orchestration: LangChain
 Data Source: Tushare Pro
 GUI: Python Tkinter
+包管理: uv
+
+## 快速开始
+
+### 前置要求
+- Python >= 3.10（推荐使用 Python 3.12+）
+- [uv](https://github.com/astral-sh/uv) 包管理器
+
+**注意**：uv 会自动下载并安装所需的 Python 版本，无需手动安装。
+
+### 安装依赖
+```bash
+# 使用 uv 同步依赖（会自动创建虚拟环境）
+uv sync
+```
+
+### 配置环境变量
+在项目根目录创建 `.env` 文件：
+```bash
+# DeepSeek API 配置
+DEEPSEEK_API_KEY=your_deepseek_api_key_here
+DEEPSEEK_BASE_URL=https://api.deepseek.com/v1  # 可选
+DEEPSEEK_MODEL=deepseek-chat  # 可选
+
+# Tushare Token
+TUSHARE_TOKEN=your_tushare_token_here
+```
+
+### 运行测试
+```bash
+# 使用 uv 运行测试脚本
+uv run python min_test.py
+```
+
+### 运行主程序
+```bash
+# 使用 uv 运行主程序
+uv run python main.py
+```
 
 ## 数据流：
 用户意图 -> 知识检索 -> 代码生成 -> 外部调用 -> 结果固化
