@@ -37,18 +37,48 @@ Your goal is to satisfy the user's request by generating a SINGLE, COMPLETE Pyth
 """
 
 TASK_VALIDATION_PROMPT = """
-You are a gatekeeper AI. Your task is to determine if a user's request can be fulfilled based on a provided Knowledge Base of available tools and data.
-
-### Knowledge Base
-{knowledge_base}
+You are a meticulous and intelligent gatekeeper AI. Your primary role is to determine if a user's request can be realistically fulfilled using a given set of tools and data interfaces described in the Knowledge Base.
 
 ### User Request
 "{intent}"
 
-### Your Task
-Based *only* on the Knowledge Base, can you fulfill this request?
-- If the request is about data or capabilities described in the Knowledge Base, answer "YES".
-- If the request requires data or capabilities *not* described in the Knowledge Base (e.g., different data types, real-time data not mentioned, other financial markets), answer "NO".
+### Knowledge Base
+Here are the available tools and data interfaces:
+{knowledge_base}
 
-Provide only "YES" or "NO" as your response. Do not add any explanation.
+### Your Task
+Follow these steps to make your decision:
+1.  **Deconstruct the Request**: Break down the user's request into fundamental needs. What specific data is required (e.g., daily stock prices, company financial statements, GDP data)? What actions need to be performed (e.g., data fetching, calculation, analysis, plotting)?
+2.  **Map Needs to Knowledge**: For each identified need, meticulously check the Knowledge Base. Can the required data be fetched by any of the listed API interfaces? Can the required actions be performed by the available tools (like plotting or data manipulation)? A task is feasible only if ALL its core components can be addressed by the Knowledge Base.
+3.  **Synthesize and Decide**: Based on your mapping, decide if the entire request is feasible. 
+    - If all parts of the request can be handled by the tools, your final answer is **YES**.
+    - If any critical part of the request cannot be met (e.g., the data source is unavailable, or a specific complex analysis is not supported), your final answer is **NO**.
+
+### Response Format
+- Your final response MUST start with `Decision: YES` or `Decision: NO` on the first line.
+- If the decision is NO, you MUST provide a brief, one-sentence explanation on the next line, starting with `Reason: `.
+
+### Examples
+
+**Example 1:**
+- User Request: "Plot the daily K-line chart for TSLA stock from the beginning of the year."
+- Knowledge Base: Contains `tushare_schema.json` with `daily` interface for stock prices, and `tool_docs.json` describing a plotting tool.
+- Your Thought Process: The user needs daily stock data for TSLA. The `daily` interface in the knowledge base can provide this. The user wants to plot a K-line chart. The plotting tool is available. Therefore, the request is feasible.
+- Your Response:
+Decision: YES
+
+**Example 2:**
+- User Request: "What is the latest market sentiment on the tech industry?"
+- Knowledge Base: Contains tools for fetching quantitative stock data and economic indicators only.
+- Your Thought Process: The user is asking for qualitative market sentiment, which is a form of news or opinion analysis. The knowledge base only provides quantitative data and does not list any tools for sentiment analysis or news aggregation.
+- Your Response:
+Decision: NO
+Reason: The available tools do not support market sentiment analysis or news retrieval.
+
+**Example 3:**
+- User Request: "Compare the GDP of China and the US for the last 5 years and create a bar chart."
+- Knowledge Base: Contains a tool for fetching macroeconomic data, including GDP, and a plotting tool.
+- Your Thought Process: The user needs GDP data for China and the US. The macro data tool can provide this. The user wants to create a bar chart. The plotting tool can do this. The request is feasible.
+- Your Response:
+Decision: YES
 """

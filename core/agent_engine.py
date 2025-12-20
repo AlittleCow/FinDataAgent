@@ -65,10 +65,18 @@ def agent_workflow(intent: str):
             temperature=0,
             stream=False
         )
-        validation_result = validation_response.choices[0].message.content.strip().upper()
-        logger.info(f"Task validation result: {validation_result}")
-        if "NO" in validation_result:
-            return False, "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"
+        validation_output = validation_response.choices[0].message.content.strip()
+        logger.info(f"Task validation result: {validation_output}")
+        
+        lines = validation_output.split('\n')
+        decision_line = lines[0].upper()
+
+        if "NO" in decision_line:
+            reason = "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"
+            if len(lines) > 1 and lines[1].strip().upper().startswith('REASON:'):
+                reason = lines[1].replace('Reason:', '').strip()
+            logger.info(f"Task deemed infeasible. Reason: {reason}")
+            return False, reason
     except Exception as e:
         logger.error(f"Task validation failed: {e}")
         return False, "在判断任务可行性时发生错误。"
@@ -175,10 +183,17 @@ def agent_workflow_streaming(intent: str):
             temperature=0,
             stream=False
         )
-        validation_result = validation_response.choices[0].message.content.strip().upper()
-        logger.info(f"Task validation result: {validation_result}")
-        if "NO" in validation_result:
-            yield json.dumps({"type": "result", "success": False, "data": "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"}) + "\n"
+        validation_output = validation_response.choices[0].message.content.strip()
+        logger.info(f"Task validation result: {validation_output}")
+
+        lines = validation_output.split('\n')
+        decision_line = lines[0].upper()
+
+        if "NO" in decision_line:
+            reason = "根据现有知识库，我无法完成您的请求。正在努力扩展能力中！"
+            if len(lines) > 1 and lines[1].strip().upper().startswith('REASON:'):
+                reason = lines[1].replace('Reason:', '').strip()
+            yield json.dumps({"type": "result", "success": False, "data": reason}) + "\n"
             return
     except Exception as e:
         logger.error(f"Task validation failed: {e}")
